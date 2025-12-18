@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quantum Secure Direct Communication Simulator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+  <div class="container">
+    <header class="header">
+      <h1><i class="fas fa-atom"></i> Quantum Secure Direct Communication</h1>
+      <p class="subtitle">Ping-Pong Protocol Simulation</p>
+    </header>
+
+    <div class="introduction">
+      <h2><i class="fas fa-info-circle"></i> How the Simulation Works</h2>
+      <p>Welcome to the Quantum Secure Direct Communication (QSDC) Simulator! This interactive tool demonstrates the Ping-Pong protocol, a quantum communication method that allows two parties, Alice and Bob, to exchange secret messages securely without pre-sharing encryption keys.</p>
+      
+      <p>In quantum communication, information is encoded in quantum bits (qubits), which behave differently from classical bits. Unlike classical bits that are either 0 or 1, qubits can exist in superposition states, allowing for unique security properties.</p>
+      
+      <p><strong>How it works:</strong> Alice and Bob have pre-agreed on the Ping-Pong protocol. When Alice wants to send a message, she initiates the process. Bob, knowing the protocol, prepares entangled photon pairs and sends one from each pair to Alice. This setup allows secure communication without any prior secret sharing.</p>
+      
+      <h3>The Story of a Quantum Bit's Journey</h3>
+      <p>Imagine Alice wants to send a secret message to Bob across a potentially insecure quantum channel. Here's how a single bit travels and transforms:</p>
+      
+      <ol>
+        <li><strong>Preparation:</strong> When Alice clicks "Run Quantum Simulation" to send her message, Bob creates a pair of entangled photons (a Bell state). One photon stays with Bob, while the other is sent to Alice. These photons are perfectly correlated – measuring one instantly determines the state of the other, no matter the distance.</li>
+        
+        <li><strong>The Journey Begins:</strong> The photon travels through the quantum channel. In an ideal world, it remains in its pristine quantum state. But reality is messy...</li>
+        
+        <li><strong>Channel Noise:</strong> Natural imperfections in the transmission medium cause decoherence. The photon's quantum state begins to degrade, introducing small errors that could corrupt the message.</li>
+        
+        <li><strong>Eavesdropper's Interference:</strong> If an eavesdropper (Eve) tries to intercept and measure the photon, the quantum measurement collapses its superposition. This disturbance leaves detectable traces, like footprints in the snow.</li>
+        
+        <li><strong>Alice's Workshop:</strong> Upon receiving the photon, Alice doesn't immediately read the message. Instead, she performs quantum operations: for some photons (control bits), she measures them to check for tampering; for others (message bits), she encodes her secret information by applying quantum gates.</li>
+        
+        <li><strong>Return Trip:</strong> The modified photon travels back to Bob. Again, noise and potential eavesdropping can alter its state along the way.</li>
+        
+        <li><strong>Bob's Analysis:</strong> Bob performs a Bell measurement on the returned photon and his original entangled partner. This reveals both the encoded message and any disturbances from the journey.</li>
+        
+        <li><strong>Security Check:</strong> Alice and Bob compare their control measurements. If the error rate is too high, they abort the communication, knowing Eve was listening. If it's within acceptable bounds, they proceed with confidence.</li>
+      </ol>
+      
+      <p>This simulation lets you adjust parameters like noise levels and eavesdropping presence to see how they affect the quantum bits' journey. Run the simulation to visualize the quantum states and understand how QSDC maintains security even when bits are transformed during travel!</p>
+    </div>
+
+    <div class="simulation-container">
+      <div class="control-panel">
+        <h2><i class="fas fa-sliders-h"></i> Simulation Parameters</h2>
+
+        <div class="form-group">
+          <label for="message"><i class="fas fa-comment-alt"></i> Message to Send:</label>
+          <input type="text" id="message" value="Hello Quantum!" placeholder="Enter your secret message">
+        </div>
+
+        <div class="form-group">
+          <label for="controlRatio"><i class="fas fa-shield-alt"></i> Security Control Ratio:</label>
+          <input type="range" id="controlRatio" min="0.1" max="0.5" step="0.05" value="0.3">
+          <span id="controlRatioValue">30%</span>
+          <div class="help-text">Percentage of photons used for eavesdropping detection</div>
+        </div>
+
+        <div class="form-group">
+          <label for="noiseLevel"><i class="fas fa-wave-square"></i> Channel Noise Level:</label>
+          <input type="range" id="noiseLevel" min="0" max="0.2" step="0.01" value="0.05">
+          <span id="noiseLevelValue">5%</span>
+          <div class="help-text">Natural quantum channel noise</div>
+        </div>
+
+        <div class="form-group">
+          <label for="evePresence"><i class="fas fa-user-secret"></i> Eavesdropper (Eve):</label>
+          <div class="toggle-switch">
+            <input type="checkbox" id="evePresence" class="toggle-input">
+            <label for="evePresence" class="toggle-label">
+              <span class="toggle-handle"></span>
+            </label>
+            <span id="eveStatus" class="toggle-text">Absent</span>
+          </div>
+        </div>
+
+        <div class="form-group" id="attackTypeGroup">
+          <label for="attackType"><i class="fas fa-bug"></i> Attack Type:</label>
+          <select id="attackType">
+            <option value="intercept_resend">Intercept & Resend</option>
+            <option value="coherent">Coherent Attack</option>
+            <option value="none">No Attack</option>
+          </select>
+        </div>
+
+        <button id="runSimulation" class="btn-primary">
+          <i class="fas fa-play"></i> Run Quantum Simulation
+        </button>
+
+        <button id="visualizeQuantum" class="btn-secondary">
+          <i class="fas fa-eye"></i> Visualize Quantum States
+        </button>
+      </div>
+
+      <div class="visualization-area">
+        <div class="quantum-visualization" id="quantumViz">
+          <div class="viz-placeholder">
+            <i class="fas fa-atom fa-4x"></i>
+            <p>Quantum visualization will appear here</p>
+            <p class="small">Run simulation to see quantum state evolution</p>
+          </div>
+        </div>
+
+        <div class="protocol-diagram">
+          <h3><i class="fas fa-project-diagram"></i> Protocol Flow</h3>
+          <div class="diagram">
+            <div class="step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <strong>Bob prepares Bell pair</strong>
+                <p>Creates entangled photons</p>
+              </div>
+            </div>
+            <div class="arrow">→</div>
+            <div class="step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <strong>Photon to Alice</strong>
+                <p>Quantum channel transmission</p>
+              </div>
+            </div>
+            <div class="arrow">→</div>
+            <div class="step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <strong>Alice's operation</strong>
+                <p>Encode bit or control measurement</p>
+              </div>
+            </div>
+            <div class="arrow">→</div>
+            <div class="step">
+              <div class="step-number">4</div>
+              <div class="step-content">
+                <strong>Photon to Bob</strong>
+                <p>Return transmission</p>
+              </div>
+            </div>
+            <div class="arrow">→</div>
+            <div class="step">
+              <div class="step-number">5</div>
+              <div class="step-content">
+                <strong>Bell measurement</strong>
+                <p>Decode information</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-section hidden" id="resultsSection">
+      <h2><i class="fas fa-chart-bar"></i> Simulation Results</h2>
+
+      <div class="results-grid">
+        <div class="result-card">
+          <h3><i class="fas fa-exchange-alt"></i> Transmission</h3>
+          <div class="result-content">
+            <canvas id="transmissionChart"></canvas>
+          </div>
+        </div>
+
+        <div class="result-card">
+          <h3><i class="fas fa-shield-alt"></i> Security Analysis</h3>
+          <div class="result-content" id="securityMetrics">
+            <!-- Security metrics will be populated here -->
+          </div>
+        </div>
+
+        <div class="result-card">
+          <h3><i class="fas fa-atom"></i> Quantum Metrics</h3>
+          <div class="result-content">
+            <canvas id="quantumMetricsChart"></canvas>
+          </div>
+        </div>
+        <div class="result-card full-width">
+          <h3><i class="fas fa-list-alt"></i> Detailed Results</h3>
+          <div class="result-content">
+            <div class="stats-grid">
+              <div class="stat-item">
+                <span class="stat-label">Original Message</span>
+                <span class="stat-value" id="originalMessage">-</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Reconstructed Message</span>
+                <span class="stat-value" id="reconstructedMessage">-</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Success Rate</span>
+                <span class="stat-value" id="successRate">-</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Error Rate</span>
+                <span class="stat-value" id="errorRate">-</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">QBER</span>
+                <span class="stat-value" id="qber">-</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Eve Detected</span>
+                <span class="stat-value" id="eveDetected">-</span>
+              </div>
+            </div>
+
+            <div class="bit-sequence">
+              <h4>Bit Transmission Sequence</h4>
+              <div class="bit-container" id="bitSequence">
+                <!-- Bit sequence will be populated here -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-buttons">
+        <button id="downloadResults" class="btn-secondary">
+          <i class="fas fa-download"></i> Download Results
+        </button>
+        <button id="runAnother" class="btn-primary">
+          <i class="fas fa-redo"></i> Run Another Simulation
+        </button>
+      </div>
+    </div>
+
+    <div class="quantum-info">
+      <h2><i class="fas fa-graduation-cap"></i> Quantum Protocol Information</h2>
+      <div class="info-grid">
+        <div class="info-card">
+          <h3><i class="fas fa-lock"></i> Security Principles</h3>
+          <ul>
+            <li><strong>No-Cloning Theorem:</strong> Quantum states cannot be copied</li>
+            <li><strong>Quantum Entanglement:</strong> Correlated particles reveal eavesdropping</li>
+            <li><strong>Wavefunction Collapse:</strong> Measurement disturbs quantum states</li>
+            <li><strong>Bell State Measurement:</strong> Basis for information decoding</li>
+          </ul>
+        </div>
+
+        <div class="info-card">
+          <h3><i class="fas fa-cogs"></i> How Ping-Pong Works</h3>
+          <ol>
+            <li>Bob creates entangled photon pair (Bell state)</li>
+            <li>Sends one photon to Alice through quantum channel</li>
+            <li>Alice encodes bits using unitary operations (I for 0, Z for 1)</li>
+            <li>Alice sends photon back to Bob</li>
+            <li>Bob performs Bell measurement to decode information</li>
+            <li>Control photons detect any eavesdropping attempts</li>
+          </ol>
+        </div>
+
+        <div class="info-card">
+          <h3><i class="fas fa-user-shield"></i> Against Eavesdroppers</h3>
+          <p>Eve cannot:</p>
+          <ul>
+            <li>Intercept without disturbing quantum states</li>
+            <li>Copy quantum information (No-Cloning Theorem)</li>
+            <li>Learn information without being detected</li>
+            <li>Perform undetectable measurements</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <p>Quantum Secure Direct Communication Simulator | Using Ping-Pong Protocol</p>
+      <p class="footer-links">
+        <a href="#" id="showQuantumMath"><i class="fas fa-square-root-alt"></i> Quantum Mathematics</a>
+        <a href="#" id="showAbout"><i class="fas fa-info-circle"></i> About</a>
+        <a href="https://qiskit.org" target="_blank"><i class="fas fa-external-link-alt"></i> Qiskit</a>
+      </p>
+    </footer>
+  </div>
+
+  <!-- Modals -->
+  <div id="quantumModal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <h2><i class="fas fa-square-root-alt"></i> Quantum Mathematics</h2>
+      <div class="math-content">
+        <h3>Bell States</h3>
+        <p>\[|\Phi^+\rangle = \frac{|00\rangle + |11\rangle}{\sqrt{2}}\]</p>
+        <p>\[|\Phi^-\rangle = \frac{|00\rangle - |11\rangle}{\sqrt{2}}\]</p>
+        <p>\[|\Psi^+\rangle = \frac{|01\rangle + |10\rangle}{\sqrt{2}}\]</p>
+        <p>\[|\Psi^-\rangle = \frac{|01\rangle - |10\rangle}{\sqrt{2}}\]</p>
+
+        <h3>Encoding Operations</h3>
+        <p>Bit 0: \(I = \begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix}\)</p>
+        <p>Bit 1: \(Z = \begin{bmatrix} 1 & 0 \\ 0 & -1 \end{bmatrix}\)</p>
+
+        <h3>Bell Measurement</h3>
+        <p>Applying \(H \otimes I\) then CNOT converts Bell basis to computational basis:</p>
+        <p>\(|\Phi^+\rangle \rightarrow |00\rangle\)</p>
+        <p>\(|\Psi^+\rangle \rightarrow |01\rangle\)</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="aboutModal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <h2><i class="fas fa-info-circle"></i> About QSDC Simulator</h2>
+      <div class="about-content">
+        <p>This simulator demonstrates the <strong>Ping-Pong Quantum Secure Direct Communication</strong> protocol,
+          which allows secure transmission of information without prior key exchange.</p>
+
+        <h3>Features:</h3>
+        <ul>
+          <li>Real quantum circuit simulation using Qiskit</li>
+          <li>Multiple eavesdropper attack models</li>
+          <li>Quantum channel noise simulation</li>
+          <li>Visualization of quantum state evolution</li>
+          <li>Security analysis with Quantum Bit Error Rate (QBER)</li>
+        </ul>
+
+        <h3>Technology Stack:</h3>
+        <ul>
+          <li><strong>Backend:</strong> Flask, Qiskit, NumPy</li>
+          <li><strong>Frontend:</strong> HTML5, CSS3, JavaScript, Chart.js</li>
+          <li><strong>Quantum:</strong> Quantum circuit simulation, statevector evolution</li>
+        </ul>
+
+        <p class="note"><i class="fas fa-lightbulb"></i> <strong>Note:</strong> This is an educational simulation. Real
+          quantum communication requires physical quantum hardware.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/quantum.js') }}"></script>
+</body>
+
+</html>

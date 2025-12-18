@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QSDC Simulation Results</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1><i class="fas fa-chart-bar"></i> Simulation Results</h1>
+            <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Back to Simulator</a>
+        </header>
+        
+        {% if results %}
+        <!-- Store data for JavaScript -->
+        <div id="simulationData" data-results="{{ results|tojson|safe }}" style="display: none;"></div>
+        
+        <div class="results-summary">
+            <div class="summary-card success">
+                <h3><i class="fas fa-check-circle"></i> Simulation Complete</h3>
+                <p>Protocol: {{ results.protocol if results.protocol else 'Ping-Pong QSDC' }}</p>
+                <p>Timestamp: {{ results.timestamp if results.timestamp else 'N/A' }}</p>
+            </div>
+            
+            <div class="summary-card">
+                <h3><i class="fas fa-exchange-alt"></i> Transmission Summary</h3>
+                <div class="summary-stats">
+                    <div class="stat">
+                        <span class="stat-label">Original Message</span>
+                        <span class="stat-value">{{ results.original_message if results.original_message else 'N/A' }}</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Success</span>
+                        <span class="stat-value {% if results.success %}success-text{% else %}error-text{% endif %}">
+                            {{ 'Yes' if results.success else 'No' }}
+                        </span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Error Rate</span>
+                        {% set error_rate = results.security.error_rate if results.security and results.security.error_rate else 0 %}
+                        <span class="stat-value">{{ "%.2f"|format(error_rate * 100) }}%</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="summary-card">
+                <h3><i class="fas fa-shield-alt"></i> Security Analysis</h3>
+                <div class="summary-stats">
+                    <div class="stat">
+                        <span class="stat-label">Eve Present</span>
+                        {% set eve_present = results.parameters.eve_present if results.parameters and results.parameters.eve_present else False %}
+                        <span class="stat-value">{{ 'Yes' if eve_present else 'No' }}</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Eve Detected</span>
+                        {% set eve_detected = results.security.eve_detected if results.security and results.security.eve_detected else False %}
+                        <span class="stat-value {% if eve_detected %}error-text{% else %}success-text{% endif %}">
+                            {{ 'Yes' if eve_detected else 'No' }}
+                        </span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">QBER</span>
+                        {% set qber = results.security.qber if results.security and results.security.qber else 0 %}
+                        <span class="stat-value">{{ "%.2f"|format(qber * 100) }}%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="visualizations">
+            <h2><i class="fas fa-images"></i> Visualizations</h2>
+            
+            <div class="viz-grid">
+                {% if results.visualizations and results.visualizations.transmission %}
+                <div class="viz-card">
+                    <h3>Bit Transmission</h3>
+                    <img src="data:image/png;base64,{{ results.visualizations.transmission }}" 
+                         alt="Transmission Chart" class="viz-image">
+                </div>
+                {% endif %}
+                
+                {% if results.visualizations and results.visualizations.bell_states %}
+                <div class="viz-card">
+                    <h3>Bell State Distribution</h3>
+                    <img src="data:image/png;base64,{{ results.visualizations.bell_states }}" 
+                         alt="Bell States Chart" class="viz-image">
+                </div>
+                {% endif %}
+                
+                {% if results.visualizations and results.visualizations.quantum_metrics %}
+                <div class="viz-card full-width">
+                    <h3>Quantum State Evolution</h3>
+                    <img src="data:image/png;base64,{{ results.visualizations.quantum_metrics }}" 
+                         alt="Quantum Metrics Chart" class="viz-image">
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Bit Transmission Sequence (with original bits) -->
+        <div class="bit-sequence-section">
+            <h2><i class="fas fa-stream"></i> Bit Transmission Sequence</h2>
+            <table id="bit-sequence" class="table">
+                <thead>
+                    <tr><th>#</th><th>Mode</th><th>Original</th><th>Sent</th><th>Received</th><th>Bell probs</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        
+        <div class="detailed-results">
+            <h2><i class="fas fa-list-ol"></i> Detailed Transmission Log</h2>
+            
+            <div class="transmission-log">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Qubit #</th>
+                            <th>Mode</th>
+                            <th>Sent Bit</th>
+                            <th>Received Bit</th>
+                            <th>Error</th>
+                            <th>Bell State</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if results.transmission and results.transmission.modes %}
+                            {% for i in range(results.transmission.modes|length) %}
+                            <tr>
+                                <td>{{ i + 1 }}</td>
+                                <td>{{ results.transmission.modes[i] if results.transmission.modes[i] else '-' }}</td>
+                                <td>
+                                    {% if results.transmission.modes[i] == 'message' and results.transmission.sent_bits and i < results.transmission.sent_bits|length %}
+                                        {{ results.transmission.sent_bits[i] }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if results.transmission.modes[i] == 'message' and results.transmission.received_bits and i < results.transmission.received_bits|length %}
+                                        {{ results.transmission.received_bits[i] }}
+                                    {% elif results.security and results.security.control_results and i < results.security.control_results|length %}
+                                        {{ results.security.control_results[i].bit if results.security.control_results[i].bit is defined else '-' }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if results.transmission.modes[i] == 'message' and results.transmission.errors and i < results.transmission.errors|length %}
+                                        {% if results.transmission.errors[i] == 1 %}
+                                            <span class="error-badge">Error</span>
+                                        {% else %}
+                                            <span class="success-badge">OK</span>
+                                        {% endif %}
+                                    {% elif results.security and results.security.control_results and i < results.security.control_results|length %}
+                                        {% if results.security.control_results[i].error == 1 %}
+                                            <span class="warning-badge">Suspicious</span>
+                                        {% else %}
+                                            <span class="success-badge">OK</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="success-badge">OK</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if results.transmission.modes[i] == 'message' and results.transmission.bell_states and i < results.transmission.bell_states|length %}
+                                        {{ results.transmission.bell_states[i] }}
+                                    {% elif results.security and results.security.control_results and i < results.security.control_results|length %}
+                                        {{ results.security.control_results[i].bell_state if results.security.control_results[i].bell_state is defined else '-' }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 20px;">No transmission data available</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="binary-view">
+            <h2><i class="fas fa-code"></i> Binary Representation</h2>
+            <div class="binary-container">
+                <div class="binary-section">
+                    <h3>Original Binary</h3>
+                    <div class="binary-string" id="originalBinary">
+                        {% if results.binary_message %}
+                            {% for char in results.binary_message %}
+                                {% if char == '0' %}
+                                    <span class="bit-0">0</span>
+                                {% elif char == '1' %}
+                                    <span class="bit-1">1</span>
+                                {% else %}
+                                    <span>{{ char }}</span>
+                                {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            <span>No binary data available</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="binary-section">
+                    <h3>Received Binary</h3>
+                    <div class="binary-string" id="receivedBinary">
+                        <!-- Received binary will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="action-buttons">
+            <button onclick="window.print()" class="btn-secondary">
+                <i class="fas fa-print"></i> Print Results
+            </button>
+            <button onclick="downloadJSON()" class="btn-secondary">
+                <i class="fas fa-file-download"></i> Download JSON
+            </button>
+            <a href="/" class="btn-primary">
+                <i class="fas fa-redo"></i> New Simulation
+            </a>
+        </div>
+        
+        {% else %}
+        <div class="no-results">
+            <i class="fas fa-exclamation-triangle fa-3x"></i>
+            <h2>No Simulation Results Found</h2>
+            <p>Please run a simulation first to see results.</p>
+            <a href="/" class="btn-primary">Go to Simulator</a>
+        </div>
+        {% endif %}
+    </div>
+    
+    <script>
+        // Get simulation data from hidden div
+        function getSimulationData() {
+            try {
+                const dataElement = document.getElementById('simulationData');
+                if (!dataElement) {
+                    console.error('Simulation data element not found');
+                    return null;
+                }
+                
+                const jsonData = dataElement.getAttribute('data-results');
+                if (!jsonData) {
+                    console.error('No JSON data found in simulation data element');
+                    return null;
+                }
+                
+                return JSON.parse(jsonData);
+            } catch (error) {
+                console.error('Error parsing simulation data:', error);
+                return null;
+            }
+        }
+        
+        // Display received binary with error highlighting
+        function displayReceivedBinary() {
+            try {
+                const results = getSimulationData();
+                if (!results) {
+                    document.getElementById('receivedBinary').innerHTML = 'No data available';
+                    return;
+                }
+                
+                // Safely get data with fallbacks
+                const transmission = results.transmission || {};
+                const receivedBits = transmission.received_bits || [];
+                const sentBits = transmission.sent_bits || [];
+                const modes = transmission.modes || [];
+                
+                let binaryHTML = '';
+                let sentIdx = 0;
+                
+                if (modes && modes.length > 0) {
+                    for (let i = 0; i < modes.length; i++) {
+                        if (modes[i] === 'message') {
+                            if (sentIdx < receivedBits.length && sentIdx < sentBits.length) {
+                                const bit = receivedBits[sentIdx];
+                                const sentBit = sentBits[sentIdx];
+                                
+                                // Validate bit values
+                                if (bit !== undefined && sentBit !== undefined) {
+                                    const className = bit === sentBit ? 'bit-correct' : 'bit-error';
+                                    binaryHTML += `<span class="bit ${className}">${bit}</span>`;
+                                } else {
+                                    binaryHTML += `<span class="bit bit-unknown">?</span>`;
+                                }
+                                sentIdx++;
+                            }
+                        }
+                    }
+                }
+                
+                const binaryContainer = document.getElementById('receivedBinary');
+                if (binaryContainer) {
+                    binaryContainer.innerHTML = binaryHTML || 'No binary data available';
+                }
+            } catch (error) {
+                console.error('Error displaying received binary:', error);
+                const binaryContainer = document.getElementById('receivedBinary');
+                if (binaryContainer) {
+                    binaryContainer.innerHTML = 'Error loading binary data';
+                }
+            }
+        }
+        
+        // Download results as JSON
+        function downloadJSON() {
+            try {
+                const results = getSimulationData();
+                if (!results) {
+                    alert('No results to download');
+                    return;
+                }
+                
+                const dataStr = JSON.stringify(results, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+                
+                const exportFileDefaultName = `qsdc_results_${new Date().toISOString().slice(0, 19).replace(/[:]/g, '-')}.json`;
+                
+                const linkElement = document.createElement('a');
+                linkElement.setAttribute('href', dataUri);
+                linkElement.setAttribute('download', exportFileDefaultName);
+                document.body.appendChild(linkElement);
+                linkElement.click();
+                document.body.removeChild(linkElement);
+            } catch (error) {
+                console.error('Error downloading JSON:', error);
+                alert('Error downloading results: ' + error.message);
+            }
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            displayReceivedBinary();
+        });
+    </script>
+</body>
+</html>
