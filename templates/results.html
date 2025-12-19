@@ -33,9 +33,10 @@
                         <span class="stat-value">{{ results.original_message if results.original_message else 'N/A' }}</span>
                     </div>
                     <div class="stat">
-                        <span class="stat-label">Success</span>
-                        <span class="stat-value {% if results.success %}success-text{% else %}error-text{% endif %}">
-                            {{ 'Yes' if results.success else 'No' }}
+                        <span class="stat-label">Success Rate</span>
+                        {% set success_pct = results.success_percentage if results.success_percentage is defined else (100.0 if results.success else 0.0) %}
+                        <span class="stat-value {% if success_pct == 100.0 %}success-text{% elif success_pct >= 50.0 %}warning-text{% else %}error-text{% endif %}">
+                            {{ "%.1f"|format(success_pct) }}%
                         </span>
                     </div>
                     <div class="stat">
@@ -91,7 +92,7 @@
                 {% endif %}
                 
                 {% if results.visualizations and results.visualizations.quantum_metrics %}
-                <div class="viz-card full-width">
+                <div class="viz-card">
                     <h3>Quantum State Evolution</h3>
                     <img src="data:image/png;base64,{{ results.visualizations.quantum_metrics }}" 
                          alt="Quantum Metrics Chart" class="viz-image">
@@ -114,6 +115,13 @@
         <div class="detailed-results">
             <h2><i class="fas fa-list-ol"></i> Detailed Transmission Log</h2>
             
+            <div class="info-box">
+                <i class="fas fa-info-circle"></i>
+                <strong>Attack Information:</strong> The "Attacked" column shows which transmissions were targeted by Eve. 
+                Note that quantum attacks don't always cause detectable errors - control photons may show "OK" even when attacked, 
+                while message photons are more likely to show bit errors.
+            </div>
+            
             <div class="transmission-log">
                 <table>
                     <thead>
@@ -124,17 +132,20 @@
                             <th>Received Bit</th>
                             <th>Error</th>
                             <th>Bell State</th>
-                        </tr>
+                            <th>Attacked</th>
+                        </tr>     1
                     </thead>
                     <tbody>
                         {% if results.transmission and results.transmission.modes %}
                             {% for i in range(results.transmission.modes|length) %}
                             <tr>
                                 <td>{{ i + 1 }}</td>
-                                <td>{{ results.transmission.modes[i] if results.transmission.modes[i] else '-' }}</td>
+                                <td title="{% if results.transmission.modes[i] == 'message' %}Carries message data{% elif results.transmission.modes[i] == 'control' %}Security check photon{% else %}Unknown{% endif %}">{{ results.transmission.modes[i] if results.transmission.modes[i] else '-' }}</td>
                                 <td>
                                     {% if results.transmission.modes[i] == 'message' and results.transmission.sent_bits and i < results.transmission.sent_bits|length %}
                                         {{ results.transmission.sent_bits[i] }}
+                                    {% elif results.transmission.modes[i] == 'control' %}
+                                        C
                                     {% else %}
                                         -
                                     {% endif %}
@@ -151,21 +162,21 @@
                                 <td>
                                     {% if results.transmission.modes[i] == 'message' and results.transmission.errors and i < results.transmission.errors|length %}
                                         {% if results.transmission.errors[i] == 1 %}
-                                            <span class="error-badge">Error</span>
+                                            <span class="error-badge" title="Message bit was corrupted by Eve's attack">Error</span>
                                         {% else %}
-                                            <span class="success-badge">OK</span>
+                                            <span class="success-badge" title="Message bit transmitted successfully">OK</span>
                                         {% endif %}
-                                    {% elif results.security and results.security.control_results and i < results.security.control_results|length %}
+                                    {% elif results.transmission.modes[i] == 'control' and results.security and results.security.control_results and i < results.security.control_results|length %}
                                         {% if results.security.control_results[i].error == 1 %}
-                                            <span class="warning-badge">Suspicious</span>
+                                            <span class="error-badge" title="Control measurement detected tampering">Error</span>
                                         {% else %}
-                                            <span class="success-badge">OK</span>
+                                            <span class="success-badge" title="Control measurement within expected range">OK</span>
                                         {% endif %}
                                     {% else %}
-                                        <span class="success-badge">OK</span>
+                                        <span class="success-badge" title="Status unknown">OK</span>
                                     {% endif %}
                                 </td>
-                                <td>
+                                <td title="Quantum entanglement state measured after transmission">
                                     {% if results.transmission.modes[i] == 'message' and results.transmission.bell_states and i < results.transmission.bell_states|length %}
                                         {{ results.transmission.bell_states[i] }}
                                     {% elif results.security and results.security.control_results and i < results.security.control_results|length %}
@@ -174,11 +185,22 @@
                                         -
                                     {% endif %}
                                 </td>
+                                <td>
+                                    {% if results.transmission.attacked and i < results.transmission.attacked|length %}
+                                        {% if results.transmission.attacked[i] %}
+                                            <span class="error-badge" title="This transmission was targeted by Eve's attack">Yes</span>
+                                        {% else %}
+                                            <span class="success-badge" title="This transmission was not attacked">No</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="success-badge" title="Attack status unknown">No</span>
+                                    {% endif %}
+                                </td>
                             </tr>
                             {% endfor %}
                         {% else %}
                             <tr>
-                                <td colspan="6" style="text-align: center; padding: 20px;">No transmission data available</td>
+                                <td colspan="7" style="text-align: center; padding: 20px;">No transmission data available</td>
                             </tr>
                         {% endif %}
                     </tbody>

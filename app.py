@@ -115,6 +115,26 @@ def simulate():
         eve_present = bool(data.get('eve_present', False))
         attack_type = str(data.get('attack_type', 'intercept_resend'))
         
+        # Parse eve_attack_bits (list of transmission numbers, 1-based)
+        eve_attack_bits = data.get('eve_attack_bits')
+        if eve_attack_bits is not None:
+            try:
+                if isinstance(eve_attack_bits, str):
+                    # Parse comma or space separated string like "0,2,5" or "0 2 5"
+                    import re
+                    parts = re.split(r'[,\s]+', eve_attack_bits.strip())
+                    eve_attack_bits = [int(x) - 1 for x in parts if x]  # Convert to 0-based
+                elif isinstance(eve_attack_bits, list):
+                    eve_attack_bits = [int(x) - 1 for x in eve_attack_bits]  # Convert to 0-based
+                else:
+                    eve_attack_bits = None
+                    logger.warning("Invalid eve_attack_bits format, ignoring")
+            except (ValueError, TypeError):
+                eve_attack_bits = None
+                logger.warning("Invalid eve_attack_bits values, ignoring")
+        else:
+            eve_attack_bits = None
+        
         # Validate attack type
         valid_attack_types = ['intercept_resend', 'coherent', 'none']
         if attack_type not in valid_attack_types:
@@ -161,7 +181,8 @@ def simulate():
         results = quantum_simulator.run_protocol(
             message=message,
             eve_present=eve_present,
-            attack_type=attack_type
+            attack_type=attack_type,
+            eve_attack_bits=eve_attack_bits
         )
         
         logger.info(f"Simulation completed. Success: {results.get('success', False)}")

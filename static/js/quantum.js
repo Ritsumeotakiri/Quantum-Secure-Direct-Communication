@@ -40,10 +40,14 @@ class QSDCInterface {
         const evePresence = document.getElementById('evePresence');
         const eveStatus = document.getElementById('eveStatus');
         const attackTypeGroup = document.getElementById('attackTypeGroup');
+        const eveAttackBitsGroup = document.getElementById('eveAttackBitsGroup');
+        const eveAttackBits = document.getElementById('eveAttackBits');
         if (evePresence) {
             evePresence.addEventListener('change', (e) => {
                 if (eveStatus) eveStatus.textContent = e.target.checked ? 'Present' : 'Absent';
                 if (attackTypeGroup) attackTypeGroup.style.opacity = e.target.checked ? '1' : '0.5';
+                if (eveAttackBitsGroup) eveAttackBitsGroup.style.opacity = e.target.checked ? '1' : '0.5';
+                if (eveAttackBits) eveAttackBits.disabled = !e.target.checked;
             });
         }
 
@@ -248,17 +252,21 @@ class QSDCInterface {
             eve_present: document.getElementById('evePresence').checked,
             attack_type: document.getElementById('attackType').value,
             control_ratio: parseFloat(document.getElementById('controlRatio').value),
-            noise_level: parseFloat(document.getElementById('noiseLevel').value)
+            noise_level: parseFloat(document.getElementById('noiseLevel').value),
+            eve_attack_bits: document.getElementById('eveAttackBits').value.trim() || null
         };
         
         try {
-            // Step 1: Bob prepares Bell pair
+            // Step 1: Alice initiates send
             this.setActiveStep(1);
             await this.delay(800);
             
-            // Step 2: Photon transmission to Alice
+            // Step 2: Bob prepares Bell pair
             this.setActiveStep(2);
             await this.delay(800);
+            
+            // Step 3: Photon transmission to Alice
+            this.setActiveStep(3);
             
             // Send request to backend
             const response = await fetch('/simulate', {
@@ -272,16 +280,16 @@ class QSDCInterface {
             const data = await response.json();
             
             if (data.success) {
-                // Step 3: Alice's operation
-                this.setActiveStep(3);
-                await this.delay(800);
-                
-                // Step 4: Return transmission
+                // Step 4: Alice's operation
                 this.setActiveStep(4);
                 await this.delay(800);
                 
-                // Step 5: Bell measurement
+                // Step 5: Return transmission to Bob
                 this.setActiveStep(5);
+                await this.delay(800);
+                
+                // Step 6: Bell measurement
+                this.setActiveStep(6);
                 await this.delay(800);
                 
                 this.currentSimulation = data.results;
@@ -378,7 +386,11 @@ class QSDCInterface {
         // Update detailed results
         document.getElementById('originalMessage').textContent = results.original_message;
         document.getElementById('reconstructedMessage').textContent = results.reconstructed_message;
-        document.getElementById('successRate').textContent = results.success ? '100%' : '0%';
+        document.getElementById('successRate').textContent = 
+            (results.success_percentage !== undefined ? results.success_percentage : (results.success ? 100 : 0)).toFixed(1) + '%';
+        document.getElementById('successRate').className = 
+            (results.success_percentage !== undefined ? results.success_percentage : (results.success ? 100 : 0)) >= 100 ? 'stat-value success-text' :
+            (results.success_percentage !== undefined ? results.success_percentage : (results.success ? 100 : 0)) >= 50 ? 'stat-value warning-text' : 'stat-value error-text';
         document.getElementById('errorRate').textContent = (results.security.error_rate * 100).toFixed(2) + '%';
         document.getElementById('qber').textContent = (results.security.qber * 100).toFixed(2) + '%';
         document.getElementById('eveDetected').textContent = results.security.eve_detected ? 'YES' : 'NO';
@@ -387,6 +399,10 @@ class QSDCInterface {
         
         // Display bit sequence
         const bitContainer = document.getElementById('bitSequence');
+        if (!bitContainer) {
+            console.error('bitSequence element not found');
+            return;
+        }
         bitContainer.innerHTML = '';
         
         const modes = results.transmission.modes;
@@ -455,6 +471,8 @@ class QSDCInterface {
     showSuccessAnimation() {
         // Create particle animation
         const vizArea = document.querySelector('.quantum-visualization');
+        if (!vizArea) return;
+        
         const particles = document.createElement('div');
         particles.style.position = 'absolute';
         particles.style.width = '100%';

@@ -13,7 +13,7 @@
 <body>
   <div class="container">
     <header class="header">
-      <h1><i class="fas fa-atom"></i> Quantum Secure Direct Communication</h1>
+      <h1> Quantum Secure Direct Communication</h1>
       <p class="subtitle">Ping-Pong Protocol Simulation</p>
     </header>
 
@@ -23,13 +23,15 @@
       
       <p>In quantum communication, information is encoded in quantum bits (qubits), which behave differently from classical bits. Unlike classical bits that are either 0 or 1, qubits can exist in superposition states, allowing for unique security properties.</p>
       
-      <p><strong>How it works:</strong> Alice and Bob have pre-agreed on the Ping-Pong protocol. When Alice wants to send a message, she initiates the process. Bob, knowing the protocol, prepares entangled photon pairs and sends one from each pair to Alice. This setup allows secure communication without any prior secret sharing.</p>
+      <p><strong>How it works:</strong> Alice and Bob have pre-agreed on the Ping-Pong protocol. When Alice wants to send a message, she initiates the process by clicking "Send". Bob, knowing the protocol, prepares entangled photon pairs and sends one from each pair to Alice. This setup allows secure communication without any prior secret sharing.</p>
       
       <h3>The Story of a Quantum Bit's Journey</h3>
       <p>Imagine Alice wants to send a secret message to Bob across a potentially insecure quantum channel. Here's how a single bit travels and transforms:</p>
       
       <ol>
-        <li><strong>Preparation:</strong> When Alice clicks "Run Quantum Simulation" to send her message, Bob creates a pair of entangled photons (a Bell state). One photon stays with Bob, while the other is sent to Alice. These photons are perfectly correlated – measuring one instantly determines the state of the other, no matter the distance.</li>
+        <li><strong>Initiation:</strong> Alice decides to send a secret message and clicks the "Send" button. This signals Bob to begin the quantum protocol.</li>
+        
+        <li><strong>Preparation:</strong> Bob creates a pair of entangled photons (a Bell state). One photon stays with Bob, while the other is sent to Alice. These photons are perfectly correlated – measuring one instantly determines the state of the other, no matter the distance.</li>
         
         <li><strong>The Journey Begins:</strong> The photon travels through the quantum channel. In an ideal world, it remains in its pristine quantum state. But reality is messy...</li>
         
@@ -55,7 +57,7 @@
 
         <div class="form-group">
           <label for="message"><i class="fas fa-comment-alt"></i> Message to Send:</label>
-          <input type="text" id="message" value="Hello Quantum!" placeholder="Enter your secret message">
+          <input type="text" id="message" value="01" placeholder="Enter binary (e.g., 01) or text message">
         </div>
 
         <div class="form-group">
@@ -92,61 +94,62 @@
           </select>
         </div>
 
-        <button id="runSimulation" class="btn-primary">
-          <i class="fas fa-play"></i> Run Quantum Simulation
-        </button>
-
-        <button id="visualizeQuantum" class="btn-secondary">
-          <i class="fas fa-eye"></i> Visualize Quantum States
-        </button>
-      </div>
-
-      <div class="visualization-area">
-        <div class="quantum-visualization" id="quantumViz">
-          <div class="viz-placeholder">
-            <i class="fas fa-atom fa-4x"></i>
-            <p>Quantum visualization will appear here</p>
-            <p class="small">Run simulation to see quantum state evolution</p>
-          </div>
+        <div class="form-group" id="eveAttackBitsGroup">
+          <label for="eveAttackBits"><i class="fas fa-crosshairs"></i> Target Attack Transmissions:</label>
+          <input type="text" id="eveAttackBits" placeholder="e.g., 1 3 6 or 1,3,6 or leave empty for random" disabled>
+          <div class="help-text">Comma or space-separated transmission numbers (1-based) for targeted Eve attacks. Leave empty for random attacks.</div>
         </div>
 
+        <button id="runSimulation" class="btn-primary">
+          <i class="fas fa-paper-plane"></i> Alice Sends Message
+        </button>
+      </div>
+      <div class="protocol-diagram-container">
         <div class="protocol-diagram">
           <h3><i class="fas fa-project-diagram"></i> Protocol Flow</h3>
           <div class="diagram">
             <div class="step">
               <div class="step-number">1</div>
               <div class="step-content">
+                <strong>Alice initiates send</strong>
+                <p>Alice wants to send a message</p>
+              </div>
+            </div>
+            <div class="arrow">↓</div>
+            <div class="step">
+              <div class="step-number">2</div>
+              <div class="step-content">
                 <strong>Bob prepares Bell pair</strong>
                 <p>Creates entangled photons</p>
               </div>
             </div>
-            <div class="arrow">→</div>
+            <div class="arrow">↓</div>
             <div class="step">
-              <div class="step-number">2</div>
+              <div class="step-number">3</div>
               <div class="step-content">
                 <strong>Photon to Alice</strong>
                 <p>Quantum channel transmission</p>
               </div>
             </div>
-            <div class="arrow">→</div>
+            <div class="arrow">↓</div>
             <div class="step">
-              <div class="step-number">3</div>
+              <div class="step-number">4</div>
               <div class="step-content">
                 <strong>Alice's operation</strong>
                 <p>Encode bit or control measurement</p>
               </div>
             </div>
-            <div class="arrow">→</div>
+            <div class="arrow">↓</div>
             <div class="step">
-              <div class="step-number">4</div>
+              <div class="step-number">5</div>
               <div class="step-content">
                 <strong>Photon to Bob</strong>
                 <p>Return transmission</p>
               </div>
             </div>
-            <div class="arrow">→</div>
-            <div class="step">
-              <div class="step-number">5</div>
+            <div class="arrow">↓</div>
+            <div class="step last-step">
+              <div class="step-number">6</div>
               <div class="step-content">
                 <strong>Bell measurement</strong>
                 <p>Decode information</p>

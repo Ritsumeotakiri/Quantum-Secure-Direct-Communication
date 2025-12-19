@@ -14,7 +14,7 @@ try:
     from qiskit.quantum_info import Statevector, Operator, partial_trace, entropy
     from qiskit.visualization import plot_bloch_multivector, plot_histogram
     from qiskit_aer import AerSimulator
-    from qiskit_aer.primitives import Sampler
+    from qiskit_aer.primitives import SamplerV2 as Sampler
     QISKIT_AVAILABLE = True
 except ImportError as e:
     QISKIT_AVAILABLE = False
@@ -269,11 +269,26 @@ class QuantumPingPong:
         
         return rho_reduced
     
-    def run_protocol(self, message, eve_present=False, attack_type='intercept_resend', no_noise=False):
-        """Run full Ping-Pong QSDC protocol"""
+    def run_protocol(self, message, eve_present=False, attack_type='intercept_resend', no_noise=False, eve_attack_bits=None):
+        """Run full Ping-Pong QSDC protocol
+        
+        Args:
+            message: The message to transmit
+            eve_present: Whether Eve is eavesdropping
+            attack_type: Type of attack ('intercept_resend', 'coherent')
+            no_noise: Disable all noise and Eve
+            eve_attack_bits: List of transmission numbers (1-based) that Eve should attack.
+                           If None, Eve attacks randomly when eve_present=True.
+        """
         
         # Convert message to binary
-        binary_message = ''.join(format(ord(c), '08b') for c in message)
+        cleaned_message = message.replace(' ', '')
+        if all(c in '01' for c in cleaned_message):
+            # Treat as binary string (spaces allowed)
+            binary_message = cleaned_message
+        else:
+            # Convert text to ASCII binary
+            binary_message = ''.join(format(ord(c), '08b') for c in message)
         
         results = {
             'original_message': message,
@@ -284,7 +299,8 @@ class QuantumPingPong:
                 'control_ratio': self.control_ratio,
                 'channel_noise': self.channel_noise,
                 'eve_present': eve_present,
-                'attack_type': attack_type
+                'attack_type': attack_type,
+                'eve_attack_bits': eve_attack_bits
             },
             'transmission': {
                 'sent_bits': [],
@@ -293,6 +309,7 @@ class QuantumPingPong:
                 'errors': [],
                 'bell_states': [],
                 'bell_probs': [],
+                'attacked': [],
                 'quantum_states': []
             },
             'security': {
@@ -317,6 +334,7 @@ class QuantumPingPong:
         # Iterate transmissions; control photons should NOT consume message bits.
         msg_len = len(binary_message)
         msg_idx = 0
+        transmission_idx = 0
         while msg_idx < msg_len:
             # Determine if this transmission is a control check or a message
             if random.random() < self.control_ratio:
@@ -330,7 +348,18 @@ class QuantumPingPong:
                 msg_idx += 1
             # Debug / override: optionally disable noise and Eve for testing
             noise_level = 0.0 if no_noise else self.channel_noise
-            local_eve_present = False if no_noise else eve_present
+            
+            # Determine if Eve attacks this transmission
+            if no_noise:
+                local_eve_present = False
+            elif eve_attack_bits is not None:
+                # Targeted attack: attack specified transmission indices
+                local_eve_present = transmission_idx in eve_attack_bits
+            else:
+                # Random attack: Eve present for all transmissions
+                local_eve_present = eve_present
+            
+            results['transmission']['attacked'].append(local_eve_present)
             
             # Step 1: Bob prepares Bell pair
             if self.use_qiskit:
@@ -415,6 +444,8 @@ class QuantumPingPong:
                 'initial': self._serialize_state(initial_state),
                 'final': self._serialize_state(current_state)
             })
+            
+            transmission_idx += 1
         
         # Calculate metrics
         if sent_bits_list:
@@ -437,7 +468,11 @@ class QuantumPingPong:
         # Reconstruct message
         reconstructed = self.reconstruct_message(received_bits_list)
         results['reconstructed_message'] = reconstructed
-        results['success'] = (reconstructed == message)
+        
+        # Calculate success percentage (character-by-character match)
+        success_percentage = self.calculate_message_success_percentage(message, reconstructed)
+        results['success_percentage'] = success_percentage
+        results['success'] = (success_percentage == 100.0)  # Keep binary success for backward compatibility
         
         return results
 
@@ -533,6 +568,38 @@ class QuantumPingPong:
         if printable_score(reversed_per_byte) > printable_score(normal):
             return reversed_per_byte
         return normal
+    
+    def calculate_message_success_percentage(self, original_message, reconstructed_message):
+        """Calculate percentage of characters that match between original and reconstructed messages"""
+        if not original_message:
+            return 100.0 if not reconstructed_message else 0.0
+        
+        if not reconstructed_message:
+            return 0.0
+        
+        # Handle binary messages differently from text messages
+        if all(c in '01 ' for c in original_message):
+            # Binary message - compare bit by bit
+            orig_bits = original_message.replace(' ', '')
+            recon_bits = reconstructed_message.replace(' ', '')
+            
+            if not orig_bits:
+                return 100.0
+            
+            min_len = min(len(orig_bits), len(recon_bits))
+            if min_len == 0:
+                return 0.0
+            
+            matching_bits = sum(1 for i in range(min_len) if orig_bits[i] == recon_bits[i])
+            return (matching_bits / len(orig_bits)) * 100.0
+        else:
+            # Text message - compare character by character
+            min_len = min(len(original_message), len(reconstructed_message))
+            if min_len == 0:
+                return 0.0 if len(original_message) > 0 else 100.0
+            
+            matching_chars = sum(1 for i in range(min_len) if original_message[i] == reconstructed_message[i])
+            return (matching_chars / len(original_message)) * 100.0
     
     def generate_visualizations(self, results):
         """Generate visualization plots for the results"""
