@@ -7,31 +7,36 @@ import sys
 import logging
 from functools import wraps
 import numpy as np
+import os
 
 # Configure logging
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
-app.secret_key = secrets.token_hex(16)
+# Use environment-provided SECRET_KEY when available (safer for production)
+app.secret_key = os.environ.get('SECRET_KEY', secrets.token_hex(16))
 app.config['SESSION_TYPE'] = 'filesystem'
-app.config['DEBUG'] = True
+# Respect FLASK_DEBUG env var (set to '1' or 'true' to enable)
+app.config['DEBUG'] = os.environ.get('FLASK_DEBUG', 'false').lower() in ('1', 'true', 'yes')
 
 # Try to import quantum simulator with error handling
 try:
     from quantum_qsdc import QuantumPingPong
     quantum_simulator = None
-    
+
+    # Allow toggling Qiskit usage via environment variable USE_QISKIT
+    use_qiskit_env = os.environ.get('USE_QISKIT', '1').lower() in ('1', 'true', 'yes')
     try:
-        quantum_simulator = QuantumPingPong(use_qiskit=True)
-        logger.info("✓ Quantum simulator initialized successfully")
+        quantum_simulator = QuantumPingPong(use_qiskit=use_qiskit_env)
+        logger.info(f"✓ Quantum simulator initialized successfully (use_qiskit={use_qiskit_env})")
     except ImportError as e:
         logger.warning(f"⚠ Qiskit not available, using numpy fallback: {e}")
         quantum_simulator = QuantumPingPong(use_qiskit=False)
     except Exception as e:
         logger.error(f"✗ Failed to initialize quantum simulator: {e}")
         quantum_simulator = None
-        
+
 except ImportError as e:
     logger.error(f"✗ Failed to import quantum_qsdc module: {e}")
     quantum_simulator = None

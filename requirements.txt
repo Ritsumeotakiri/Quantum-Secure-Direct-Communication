@@ -1,6 +1,10 @@
+setuptools>=65.5.0
+wheel
 flask==3.0.0
 numpy==1.24.3
 matplotlib==3.7.2
+# NOTE: Qiskit is large and may fail to build on managed builders. Remove these lines to avoid heavy builds
 qiskit==1.0.2
 qiskit-aer==0.13.0
 flask-cors==4.0.0
+gunicorn==22.1.0
