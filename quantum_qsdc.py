@@ -30,7 +30,7 @@ class QuantumPingPong:
         
         # Protocol parameters
         self.control_ratio = 0.3  # 30% control photons
-        self.channel_noise = 0.05  # 5% natural noise
+        self.channel_noise = 0.1  # 5% natural noise
         self.eve_detection_threshold = 0.15  # 15% error threshold
         
         # Bell states
@@ -237,11 +237,11 @@ class QuantumPingPong:
                 purity = np.trace(rho_A @ rho_A).real
                 metrics['purity'].append(purity)
                 
-                # Calculate entanglement (concurrence approximation)
-                if purity < 0.5:
-                    entanglement = 1 - purity * 2
+                # Calculate entanglement (concurrence)
+                if purity <= 0.5:
+                    entanglement = np.sqrt(2 * (1 - purity))
                 else:
-                    entanglement = 0
+                    entanglement = 0.0
                 metrics['entanglement'].append(entanglement)
                 
                 # Fidelity with ideal Bell state
@@ -269,7 +269,7 @@ class QuantumPingPong:
         
         return rho_reduced
     
-    def run_protocol(self, message, eve_present=False, attack_type='intercept_resend', no_noise=False, eve_attack_bits=None):
+    def run_protocol(self, message, eve_present=False, attack_type='intercept_resend', no_noise=False, eve_attack_bits=None, eve_attack_probability=1.0):
         """Run full Ping-Pong QSDC protocol
         
         Args:
@@ -279,6 +279,8 @@ class QuantumPingPong:
             no_noise: Disable all noise and Eve
             eve_attack_bits: List of transmission numbers (1-based) that Eve should attack.
                            If None, Eve attacks randomly when eve_present=True.
+            eve_attack_probability: Probability (0.0-1.0) that Eve attacks each transmission when eve_present=True.
+                                   Default 1.0 means Eve attacks all transmissions.
         """
         
         # Convert message to binary
@@ -319,9 +321,6 @@ class QuantumPingPong:
                 'qber': 0  # Quantum Bit Error Rate
             },
             'metrics': {
-                'entanglement_history': [],
-                'purity_history': [],
-                'fidelity_history': []
             }
         }
         
@@ -356,8 +355,8 @@ class QuantumPingPong:
                 # Targeted attack: attack specified transmission indices
                 local_eve_present = transmission_idx in eve_attack_bits
             else:
-                # Random attack: Eve present for all transmissions
-                local_eve_present = eve_present
+                # Random attack: Eve attacks with specified probability when present
+                local_eve_present = eve_present and (random.random() < eve_attack_probability)
             
             results['transmission']['attacked'].append(local_eve_present)
             

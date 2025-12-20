@@ -37,17 +37,60 @@ class QSDCInterface {
             });
         }
 
+        const eveAttackProbability = document.getElementById('eveAttackProbability');
+        const eveAttackProbabilityValue = document.getElementById('eveAttackProbabilityValue');
+        if (eveAttackProbability && eveAttackProbabilityValue) {
+            eveAttackProbability.addEventListener('input', (e) => {
+                eveAttackProbabilityValue.textContent = Math.round(e.target.value * 100) + '%';
+            });
+        }
+
+        // Increase/Decrease buttons for sliders
+        const increaseButtons = document.querySelectorAll('.btn-increase');
+        increaseButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-target');
+                const input = document.getElementById(target);
+                const span = document.getElementById(target + 'Value');
+                let value = parseFloat(input.value);
+                const step = parseFloat(input.step);
+                const max = parseFloat(input.max);
+                value = Math.min(value + step, max);
+                input.value = value;
+                span.textContent = Math.round(value * 100) + '%';
+            });
+        });
+
+        const decreaseButtons = document.querySelectorAll('.btn-decrease');
+        decreaseButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-target');
+                const input = document.getElementById(target);
+                const span = document.getElementById(target + 'Value');
+                let value = parseFloat(input.value);
+                const step = parseFloat(input.step);
+                const min = parseFloat(input.min);
+                value = Math.max(value - step, min);
+                input.value = value;
+                span.textContent = Math.round(value * 100) + '%';
+            });
+        });
+
         const evePresence = document.getElementById('evePresence');
         const eveStatus = document.getElementById('eveStatus');
         const attackTypeGroup = document.getElementById('attackTypeGroup');
         const eveAttackBitsGroup = document.getElementById('eveAttackBitsGroup');
         const eveAttackBits = document.getElementById('eveAttackBits');
+        const eveAttackProbabilityGroup = document.getElementById('eveAttackProbabilityGroup');
         if (evePresence) {
             evePresence.addEventListener('change', (e) => {
+                const eveAttackProbability = document.getElementById('eveAttackProbability');
                 if (eveStatus) eveStatus.textContent = e.target.checked ? 'Present' : 'Absent';
                 if (attackTypeGroup) attackTypeGroup.style.opacity = e.target.checked ? '1' : '0.5';
                 if (eveAttackBitsGroup) eveAttackBitsGroup.style.opacity = e.target.checked ? '1' : '0.5';
+                if (eveAttackProbabilityGroup) eveAttackProbabilityGroup.style.opacity = e.target.checked ? '1' : '0.5';
                 if (eveAttackBits) eveAttackBits.disabled = !e.target.checked;
+                if (eveAttackProbability) eveAttackProbability.disabled = !e.target.checked;
             });
         }
 
@@ -253,7 +296,8 @@ class QSDCInterface {
             attack_type: document.getElementById('attackType').value,
             control_ratio: parseFloat(document.getElementById('controlRatio').value),
             noise_level: parseFloat(document.getElementById('noiseLevel').value),
-            eve_attack_bits: document.getElementById('eveAttackBits').value.trim() || null
+            eve_attack_bits: document.getElementById('eveAttackBits').value.trim() || null,
+            eve_attack_probability: parseFloat(document.getElementById('eveAttackProbability').value)
         };
         
         try {
@@ -641,6 +685,29 @@ class QSDCInterface {
         const noiseLevelValue = document.getElementById('noiseLevelValue');
         if (noiseLevel && noiseLevelValue) {
             noiseLevelValue.textContent = Math.round(noiseLevel.value * 100) + '%';
+        }
+
+        const eveAttackProbability = document.getElementById('eveAttackProbability');
+        const eveAttackProbabilityValue = document.getElementById('eveAttackProbabilityValue');
+        if (eveAttackProbability && eveAttackProbabilityValue) {
+            eveAttackProbabilityValue.textContent = Math.round(eveAttackProbability.value * 100) + '%';
+        }
+
+        // Initialize Eve controls based on toggle state
+        const evePresence = document.getElementById('evePresence');
+        const eveStatus = document.getElementById('eveStatus');
+        const attackTypeGroup = document.getElementById('attackTypeGroup');
+        const eveAttackBitsGroup = document.getElementById('eveAttackBitsGroup');
+        const eveAttackBits = document.getElementById('eveAttackBits');
+        const eveAttackProbabilityGroup = document.getElementById('eveAttackProbabilityGroup');
+        if (evePresence) {
+            const isEvePresent = evePresence.checked;
+            if (eveStatus) eveStatus.textContent = isEvePresent ? 'Present' : 'Absent';
+            if (attackTypeGroup) attackTypeGroup.style.opacity = isEvePresent ? '1' : '0.5';
+            if (eveAttackBitsGroup) eveAttackBitsGroup.style.opacity = isEvePresent ? '1' : '0.5';
+            if (eveAttackProbabilityGroup) eveAttackProbabilityGroup.style.opacity = isEvePresent ? '1' : '0.5';
+            if (eveAttackBits) eveAttackBits.disabled = !isEvePresent;
+            if (eveAttackProbability) eveAttackProbability.disabled = !isEvePresent;
         }
     }
 }

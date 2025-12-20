@@ -51,26 +51,36 @@
       <p>This simulation lets you adjust parameters like noise levels and eavesdropping presence to see how they affect the quantum bits' journey. Run the simulation to visualize the quantum states and understand how QSDC maintains security even when bits are transformed during travel!</p>
     </div>
 
+    // can you margin this div a bit more
+
     <div class="simulation-container">
       <div class="control-panel">
         <h2><i class="fas fa-sliders-h"></i> Simulation Parameters</h2>
 
         <div class="form-group">
           <label for="message"><i class="fas fa-comment-alt"></i> Message to Send:</label>
-          <input type="text" id="message" value="01" placeholder="Enter binary (e.g., 01) or text message">
+          <input type="text" id="message" value="Hi Quantum!!" placeholder="Enter binary (e.g., 01) or text message">
         </div>
 
         <div class="form-group">
           <label for="controlRatio"><i class="fas fa-shield-alt"></i> Security Control Ratio:</label>
-          <input type="range" id="controlRatio" min="0.1" max="0.5" step="0.05" value="0.3">
-          <span id="controlRatioValue">30%</span>
-          <div class="help-text">Percentage of photons used for eavesdropping detection</div>
+          <div class="slider-container">
+            <button class="btn-small btn-decrease" data-target="controlRatio">-</button>
+            <input type="range" id="controlRatio" min="0.1" max="0.5" step="0.05" value="0.3">
+            <button class="btn-small btn-increase" data-target="controlRatio">+</button>
+            <span id="controlRatioValue">30%</span>
+          </div>
+          <div class="help-text">Percentage of photons used for eavesdropping detection if it too high that it will be loop becasue the control will be sending every bit</div>
         </div>
 
         <div class="form-group">
           <label for="noiseLevel"><i class="fas fa-wave-square"></i> Channel Noise Level:</label>
-          <input type="range" id="noiseLevel" min="0" max="0.2" step="0.01" value="0.05">
-          <span id="noiseLevelValue">5%</span>
+          <div class="slider-container">
+            <button class="btn-small btn-decrease" data-target="noiseLevel">-</button>
+            <input type="range" id="noiseLevel" min="0" max="1.0" step="0.01" value="0.05">
+            <button class="btn-small btn-increase" data-target="noiseLevel">+</button>
+            <span id="noiseLevelValue">5%</span>
+          </div>
           <div class="help-text">Natural quantum channel noise</div>
         </div>
 
@@ -83,6 +93,17 @@
             </label>
             <span id="eveStatus" class="toggle-text">Absent</span>
           </div>
+        </div>
+
+        <div class="form-group" id="eveAttackProbabilityGroup">
+          <label for="eveAttackProbability"><i class="fas fa-percentage"></i> Eve Attack Probability:</label>
+          <div class="slider-container">
+            <button class="btn-small btn-decrease" data-target="eveAttackProbability">-</button>
+            <input type="range" id="eveAttackProbability" min="0" max="1" step="0.1" value="1.0">
+            <button class="btn-small btn-increase" data-target="eveAttackProbability">+</button>
+            <span id="eveAttackProbabilityValue">100%</span>
+          </div>
+          <div class="help-text">Probability that Eve attacks each transmission (0-100%)</div>
         </div>
 
         <div class="form-group" id="attackTypeGroup">

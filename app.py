@@ -135,6 +135,16 @@ def simulate():
         else:
             eve_attack_bits = None
         
+        # Parse eve_attack_probability
+        try:
+            eve_attack_probability = float(data.get('eve_attack_probability', 1.0))
+            if not 0.0 <= eve_attack_probability <= 1.0:
+                eve_attack_probability = 1.0
+                logger.warning(f"Eve attack probability out of bounds, using default: {eve_attack_probability}")
+        except (ValueError, TypeError):
+            eve_attack_probability = 1.0
+            logger.warning("Invalid eve attack probability, using default")
+        
         # Validate attack type
         valid_attack_types = ['intercept_resend', 'coherent', 'none']
         if attack_type not in valid_attack_types:
@@ -153,7 +163,7 @@ def simulate():
         
         try:
             noise_level = float(data.get('noise_level', 0.05))
-            if not 0 <= noise_level <= 0.2:
+            if not 0 <= noise_level <= 1.0:
                 noise_level = 0.05
                 logger.warning(f"Noise level out of bounds, using default: {noise_level}")
         except (ValueError, TypeError):
@@ -162,7 +172,7 @@ def simulate():
         
         logger.info(f"Parameters: message='{message}', eve_present={eve_present}, "
                    f"attack_type={attack_type}, control_ratio={control_ratio}, "
-                   f"noise_level={noise_level}")
+                   f"noise_level={noise_level}, eve_attack_probability={eve_attack_probability}")
         
     except Exception as e:
         logger.error(f"Parameter validation error: {e}")
@@ -182,7 +192,8 @@ def simulate():
             message=message,
             eve_present=eve_present,
             attack_type=attack_type,
-            eve_attack_bits=eve_attack_bits
+            eve_attack_bits=eve_attack_bits,
+            eve_attack_probability=eve_attack_probability
         )
         
         logger.info(f"Simulation completed. Success: {results.get('success', False)}")
@@ -209,8 +220,8 @@ def simulate():
     
     # Store in session for results page
     try:
-        session['last_simulation'] = results
-        logger.info("Results stored in session")
+        # session['last_simulation'] = results  # Commented out to avoid large session data
+        logger.info("Results not stored in session to avoid size limits")
     except Exception as e:
         logger.error(f"Failed to store results in session: {e}")
         return jsonify({
@@ -408,7 +419,8 @@ def protocol_info():
         ],
         'parameters': {
             'control_ratio': 'Fraction of photons used for security checks (0.1-0.5)',
-            'noise_level': 'Natural quantum channel noise (0-0.2)',
+            'noise_level': 'Natural quantum channel noise (0-1.0)',
+            'eve_attack_probability': 'Probability (0.0-1.0) that Eve attacks each transmission (default: 1.0)',
             'eve_detection_threshold': 'Error rate threshold for eavesdropper detection (default: 0.15)'
         },
         'simulator_status': {
