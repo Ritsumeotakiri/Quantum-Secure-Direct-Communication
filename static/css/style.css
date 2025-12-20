@@ -877,3 +877,10 @@ body {
     gap: 15px;
     margin-bottom: 25px;
 }
+
+/* Force exactly 6 equal columns on wide screens so users see 6 per row */
+@media (min-width: 1200px) {
+    .stats-grid {
+        grid-template-columns: repeat(6, 1fr);
+    }
+}
