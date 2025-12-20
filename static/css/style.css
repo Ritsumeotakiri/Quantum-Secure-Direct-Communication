@@ -89,6 +89,7 @@ body {
     height: 100%;
     display: flex;
     flex-direction: column;
+    height: auto;
 }
 
 /* Reduced margin-bottom for tighter spacing */
