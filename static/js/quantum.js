@@ -110,6 +110,28 @@ class QSDCInterface {
             });
         }
 
+        const showBitExplanation = document.getElementById('showBitExplanation');
+        if (showBitExplanation) {
+            showBitExplanation.addEventListener('click', (e) => {
+                e.preventDefault();
+                const modal = document.getElementById('bitExplainModal');
+                if (!modal) return;
+                // toggle modal visibility
+                if (modal.style.display === 'block') {
+                    modal.style.display = 'none';
+                } else {
+                    this.showModal('bitExplainModal');
+                }
+            });
+            // also allow keyboard focus + Enter to open
+            showBitExplanation.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    showBitExplanation.click();
+                }
+            });
+        }
+
         // Close modals (buttons)
         const closeButtons = document.querySelectorAll('.close');
         if (closeButtons) {
@@ -118,6 +140,7 @@ class QSDCInterface {
                     document.querySelectorAll('.modal').forEach(modal => {
                         modal.style.display = 'none';
                     });
+                    try { document.body.style.overflow = ''; } catch (e) {}
                 });
             });
         }
@@ -126,6 +149,7 @@ class QSDCInterface {
         window.addEventListener('click', (e) => {
             if (e.target && e.target.classList && e.target.classList.contains('modal')) {
                 e.target.style.display = 'none';
+                try { document.body.style.overflow = ''; } catch (err) {}
             }
         });
 
@@ -569,7 +593,18 @@ class QSDCInterface {
     }
     
     showModal(modalId) {
-        document.getElementById(modalId).style.display = 'block';
+        const modal = document.getElementById(modalId);
+        if (!modal) return;
+        modal.style.display = 'block';
+        modal.style.zIndex = '2000';
+        const content = modal.querySelector('.modal-content');
+        if (content) {
+            content.style.zIndex = '2001';
+            content.setAttribute('tabindex', '-1');
+            try { content.focus(); } catch (e) {}
+        }
+        // prevent background scrolling while modal is open
+        try { document.body.style.overflow = 'hidden'; } catch (e) {}
     }
     
     showError(title, message) {

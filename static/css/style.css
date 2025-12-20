@@ -869,3 +869,11 @@ body {
 .info-box strong {
     color: #00c6ff;
 }
+
+.stats-grid {
+    /* responsive: up to 6 columns, collapse on smaller screens */
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+}

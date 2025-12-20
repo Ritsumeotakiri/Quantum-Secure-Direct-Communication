@@ -237,19 +237,38 @@
 
             <div class="bit-sequence">
               <h4>Bit Transmission Sequence</h4>
-              <div class="bit-container" id="bitSequence">
-                <!-- Bit sequence will be populated here -->
-              </div>
+                <div class="bit-legend" style="margin-bottom:12px;display:flex;gap:12px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="width:14px;height:14px;background:#00c6ff;display:inline-block;border-radius:2px;border:1px solid rgba(0,0,0,0.2);"></span>
+                    <span>Bit 0 (blue)</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="width:14px;height:14px;background:#ff6400;display:inline-block;border-radius:2px;border:1px solid rgba(0,0,0,0.2);"></span>
+                    <span>Bit 1 (orange)</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="width:14px;height:14px;background:#aaa;display:inline-block;border-radius:2px;border:1px solid rgba(0,0,0,0.2);"></span>
+                    <span>Control bit</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="width:14px;height:14px;background:#ff3232;display:inline-block;border-radius:2px;border:1px solid rgba(0,0,0,0.2);"></span>
+                    <span>Error / Eve</span>
+                  </div>
+                </div>
+                <div class="bit-container" id="bitSequence">
+                  <!-- Bit sequence will be populated here -->
+                </div>
+
             </div>
           </div>
         </div>
       </div>
 
-      <div class="action-buttons">
+      <div class="action-buttons" style="text-align: center;">
         <button id="downloadResults" class="btn-secondary">
           <i class="fas fa-download"></i> Download Results
         </button>
-        <button id="runAnother" class="btn-primary">
+        <button id="runAnother" class="btn-primary" style="text-align: center;">
           <i class="fas fa-redo"></i> Run Another Simulation
         </button>
       </div>
