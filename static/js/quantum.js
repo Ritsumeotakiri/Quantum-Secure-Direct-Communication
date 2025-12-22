@@ -23,7 +23,7 @@ class QSDCInterface {
         if (messageInput && alertOverlay && alertOkBtn) {
 
             messageInput.addEventListener('input', () => {
-                if (messageInput.value.length === 49) {
+                if (messageInput.value.length === 25) {
                     alertOverlay.style.display = 'flex';
                     messageInput.blur(); // remove cursor
                 }
